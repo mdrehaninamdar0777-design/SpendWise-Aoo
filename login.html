@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — SpendWise</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="assets/logo.png"/>
+</head>
+<body class="auth-bg">
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img class="auth-logo-img" src="assets/logo.png" alt="SpendWise" />
+      <span class="logo-text">Spend<span>Wise</span></span>
+    </div>
+
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to your account to continue tracking.</p>
+
+    <div class="alert alert-error" id="loginError">
+      <span>⚠️</span>
+      <span id="errorMsg">Invalid credentials.</span>
+    </div>
+    <div class="alert alert-success" id="loginSuccess">
+      <span>✅</span>
+      <span>Login successful! Redirecting…</span>
+    </div>
+
+    <div class="demo-hint">
+      <span>💡</span>
+      <span>New here? <a href="signup.html">Create an account</a> first.</span>
+    </div>
+
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-wrapper">
+          <input class="form-input" type="email" id="email" placeholder="jane@example.com" autocomplete="email" />
+          <span class="input-icon">✉️</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-wrapper">
+          <input class="form-input" type="password" id="password" placeholder="Your password" autocomplete="current-password" />
+          <span class="input-icon">🔒</span>
+          <button type="button" class="toggle-password" data-target="password" title="Toggle password">👁️</button>
+        </div>
+      </div>
+
+      <div class="remember-row">
+        <input type="checkbox" id="rememberMe" />
+        <label for="rememberMe">Keep me signed in</label>
+      </div>
+
+      <button type="submit" class="btn-primary" id="loginBtn">Sign In →</button>
+    </form>
+
+    <div class="auth-footer" style="margin-top:20px;">
+      Don't have an account? <a href="signup.html">Sign up free</a>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // apply saved theme
+    if (localStorage.getItem('sw_theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+
+    // redirect if already logged in
+    if (localStorage.getItem('sw_session')) {
+      window.location.href = 'index.html';
+    }
+
+    const form      = document.getElementById('loginForm');
+    const errorEl   = document.getElementById('loginError');
+    const msgEl     = document.getElementById('errorMsg');
+    const successEl = document.getElementById('loginSuccess');
+
+    // shake keyframe for error feedback
+    const shakeStyle = document.createElement('style');
+    shakeStyle.textContent = `@keyframes shake {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(-8px)}
+      40%{transform:translateX(8px)}
+      60%{transform:translateX(-6px)}
+      80%{transform:translateX(6px)}
+    }`;
+    document.head.appendChild(shakeStyle);
+
+    function showError(msg) {
+      msgEl.textContent = msg;
+      errorEl.classList.add('show');
+      successEl.classList.remove('show');
+      const card = document.querySelector('.auth-card');
+      card.style.animation = 'none';
+      card.offsetHeight;
+      card.style.animation = 'shake 0.4s ease';
+    }
+
+    // toggle password visibility
+    document.querySelectorAll('.toggle-password').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        input.type = input.type === 'password' ? 'text' : 'password';
+        btn.textContent = input.type === 'password' ? '👁️' : '🙈';
+      });
+    });
+
+    // handle login
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+
+      const email    = document.getElementById('email').value.trim().toLowerCase();
+      const pwd      = document.getElementById('password').value;
+      const remember = document.getElementById('rememberMe').checked;
+
+      if (!email) return showError('Please enter your email address.');
+      if (!pwd)   return showError('Please enter your password.');
+
+      const users = JSON.parse(localStorage.getItem('sw_users') || '[]');
+      const user  = users.find(u => u.email === email && u.pwd === btoa(pwd));
+
+      if (!user) return showError('Invalid email or password. Please try again.');
+
+      const session = { email: user.email, name: user.name, loginAt: new Date().toISOString(), remember };
+      localStorage.setItem('sw_session', JSON.stringify(session));
+      if (!remember) sessionStorage.setItem('sw_session', JSON.stringify(session));
+
+      successEl.classList.add('show');
+      document.getElementById('loginBtn').disabled = true;
+      setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+    });
+  </script>
+</body>
+</html>

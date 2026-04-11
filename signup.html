@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Up — SpendWise</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="assets/logo.png"/>
+</head>
+<body class="auth-bg">
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img class="auth-logo-img" src="assets/logo.png" alt="SpendWise" />
+      <span class="logo-text">Spend<span>Wise</span></span>
+    </div>
+
+    <h1 class="auth-title">Create account</h1>
+    <p class="auth-subtitle">Start tracking your finances today. It's free.</p>
+
+    <div class="alert alert-error" id="signupError">
+      <span>⚠️</span>
+      <span id="errorMsg">Something went wrong.</span>
+    </div>
+    <div class="alert alert-success" id="signupSuccess">
+      <span>✅</span>
+      <span>Account created! Redirecting to login…</span>
+    </div>
+
+    <form id="signupForm" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="fullName">Full Name</label>
+        <div class="input-wrapper">
+          <input class="form-input" type="text" id="fullName" placeholder="Jane Doe" autocomplete="name" />
+          <span class="input-icon">👤</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-wrapper">
+          <input class="form-input" type="email" id="email" placeholder="jane@example.com" autocomplete="email" />
+          <span class="input-icon">✉️</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-wrapper">
+          <input class="form-input" type="password" id="password" placeholder="Min. 8 characters" autocomplete="new-password" />
+          <span class="input-icon">🔒</span>
+          <button type="button" class="toggle-password" data-target="password" title="Toggle password">👁️</button>
+        </div>
+        <div class="strength-bar mt-2">
+          <div class="strength-segment" id="s1"></div>
+          <div class="strength-segment" id="s2"></div>
+          <div class="strength-segment" id="s3"></div>
+          <div class="strength-segment" id="s4"></div>
+        </div>
+        <div class="strength-label" id="strengthLabel"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirmPassword">Confirm Password</label>
+        <div class="input-wrapper">
+          <input class="form-input" type="password" id="confirmPassword" placeholder="Repeat your password" autocomplete="new-password" />
+          <span class="input-icon">🔑</span>
+          <button type="button" class="toggle-password" data-target="confirmPassword" title="Toggle password">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" id="signupBtn">Create Account →</button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // apply saved theme
+    if (localStorage.getItem('sw_theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+
+    const form      = document.getElementById('signupForm');
+    const pwdInput  = document.getElementById('password');
+    const errorEl   = document.getElementById('signupError');
+    const msgEl     = document.getElementById('errorMsg');
+    const successEl = document.getElementById('signupSuccess');
+
+    // password strength meter
+    function getStrength(p) {
+      return [p.length >= 8, /[A-Z]/.test(p), /[0-9]/.test(p), /[^A-Za-z0-9]/.test(p)]
+        .filter(Boolean).length;
+    }
+
+    function updateStrengthUI(score) {
+      const colors = ['', '#EF4444', '#F59E0B', '#3B82F6', '#10B981'];
+      const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('s' + i).style.background = i <= score ? colors[score] : 'var(--border)';
+      }
+      const lbl = document.getElementById('strengthLabel');
+      lbl.textContent = pwdInput.value ? labels[score] : '';
+      lbl.style.color  = colors[score];
+    }
+
+    pwdInput.addEventListener('input', () => updateStrengthUI(getStrength(pwdInput.value)));
+
+    // toggle password visibility
+    document.querySelectorAll('.toggle-password').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        input.type = input.type === 'password' ? 'text' : 'password';
+        btn.textContent = input.type === 'password' ? '👁️' : '🙈';
+      });
+    });
+
+    function showError(msg) {
+      msgEl.textContent = msg;
+      errorEl.classList.add('show');
+      successEl.classList.remove('show');
+    }
+
+    // handle signup
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+
+      const name  = document.getElementById('fullName').value.trim();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const pwd   = document.getElementById('password').value;
+      const cpwd  = document.getElementById('confirmPassword').value;
+
+      if (!name || name.length < 2) return showError('Name must be at least 2 characters.');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Please enter a valid email address.');
+      if (pwd.length < 8)  return showError('Password must be at least 8 characters.');
+      if (pwd !== cpwd)    return showError('Passwords do not match.');
+
+      const users = JSON.parse(localStorage.getItem('sw_users') || '[]');
+      if (users.find(u => u.email === email)) return showError('An account with this email already exists.');
+
+      users.push({ name, email, pwd: btoa(pwd), createdAt: new Date().toISOString() });
+      localStorage.setItem('sw_users', JSON.stringify(users));
+
+      successEl.classList.add('show');
+      document.getElementById('signupBtn').disabled = true;
+      setTimeout(() => { window.location.href = 'login.html'; }, 1800);
+    });
+  </script>
+</body>
+</html>
