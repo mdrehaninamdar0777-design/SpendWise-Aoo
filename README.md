@@ -1,24 +1,26 @@
 # SpendWise – Smart Expense Tracker
 
-> A clean, feature-rich web application for tracking personal finances with multi-user support, analytics, and data management.
+> A clean, responsive web application for tracking personal finances with Firebase Authentication, per-user UID-scoped data isolation, analytics, and data management.
 
 ---
 
 ## Description
 
-SpendWise is a browser-based expense tracker built with vanilla HTML, CSS, and JavaScript. It lets you log income and expenses, set monthly budgets, view smart insights, and manage your financial data — all without a backend. Data is stored locally per user using `localStorage`.
+SpendWise is a client-side expense tracker built with HTML5, CSS3, and Vanilla JavaScript. It lets you log income and expenses, set monthly budgets, view smart spending insights, and export or restore your financial data. Authentication is powered by Firebase Authentication, while financial records are stored locally per authenticated user UID using browser `localStorage`.
 
 ---
 
 ## Features
 
-- **User Authentication** — Login and Signup with per-user data isolation
-- **Add, Edit, Delete Transactions** — Full CRUD for income and expense entries
-- **Budget Tracking** — Set a monthly budget with a visual progress bar
-- **Smart Insights** — Automatically generated tips based on your spending patterns
-- **Import & Export** — Supports CSV export and JSON backup/restore
-- **Dark Mode** — Toggle between light and dark themes
-- **Responsive UI** — Works on desktop, tablet, and mobile
+- **Firebase Authentication** — Email/Password signup & login, Google Sign-In, password recovery, and persistent sessions
+- **Per-User Data Isolation** — Transactions and monthly budgets stored under Firebase UID-scoped `localStorage` keys
+- **Add, Edit, Delete Transactions** — Full CRUD with search, filtering, sorting, and input validation
+- **Budget Tracking** — Monthly budget target with visual progress bar and threshold alerts
+- **Smart Insights** — Category breakdown and highest-spend summary
+- **Import & Export** — CSV export (with spreadsheet formula-injection protection) and JSON backup/restore
+- **Dark Mode** — Light and dark themes with `localStorage` persistence
+- **Lucide-Style Inline SVG Icons** — Theme-adaptive, crisp vector icons across the UI
+- **Responsive Design** — Works across desktop, tablet, and mobile viewports
 - **Keyboard Shortcuts** — `N` new transaction · `/` search · `D` toggle theme · `Esc` close modal
 
 ---
@@ -27,21 +29,14 @@ SpendWise is a browser-based expense tracker built with vanilla HTML, CSS, and J
 
 | Technology | Purpose |
 |---|---|
-| HTML5 | Structure and markup |
-| CSS3 | Styling, theming, animations |
-| JavaScript (ES6+) | App logic and interactivity |
-| LocalStorage API | Client-side data persistence |
-| Google Fonts | Typography (Inter, JetBrains Mono) |
-
----
-
-## How to Run
-
-1. Download or clone this repository
-2. Open `index.html` directly in any modern browser
-3. Sign up for a new account or log in with an existing one
-
-No build tools, no dependencies, no server required.
+| HTML5 | Structure and semantic markup |
+| CSS3 | Styling, light/dark theming, responsive layout |
+| Vanilla JavaScript (ES6+ Modules) | Application logic and DOM interactivity |
+| Firebase Authentication (JS SDK 10.12.2) | Email/Password, Google Sign-In, password recovery, session management |
+| Browser `localStorage` | Client-side per-UID financial data and theme persistence |
+| Inline SVG Icons | Lucide-style vector UI icons |
+| VS Code Live Server | Local development server (`127.0.0.1:5500`) |
+| Vercel | Static production hosting |
 
 ---
 
@@ -49,26 +44,33 @@ No build tools, no dependencies, no server required.
 
 ```
 SpendWise/
-├── index.html        # Main dashboard (authenticated view)
-├── login.html        # Login page
-├── signup.html       # Signup page
-├── style.css         # All styles and theming
-├── script.js         # App logic (transactions, auth, UI)
+├── index.html              # Protected main dashboard
+├── login.html              # Firebase login & password recovery page
+├── signup.html             # Firebase signup page
+├── professional-login.html # Safe redirect to login.html (retired legacy page)
+├── firebase-config.js      # Public Firebase Web SDK configuration
+├── firebase-auth.js        # Centralized Firebase Authentication module
+├── auth-state.js           # Shared initial auth state resolution
+├── script.js               # Dashboard, transactions, budget, insights, import/export
+├── style.css               # Application and theme styles
+├── auth.css                # Authentication page styles
 └── assets/
-    └── logo.png      # App logo / favicon
+    └── logo.png            # App logo / favicon
 ```
 
 ---
 
-## Author
+## How to Run Locally
 
-**Your Name**  
-[GitHub](https://github.com/yourusername) · [Portfolio](https://yourportfolio.com)
+1. Open the project folder in VS Code.
+2. Start **VS Code Live Server** on `http://127.0.0.1:5500` (ensure `127.0.0.1` is authorized in Firebase Console → Authentication → Settings → Authorized domains).
+3. Open `http://127.0.0.1:5500/login.html` or `http://127.0.0.1:5500/index.html` in your browser.
 
 ---
 
-## Notes
+## Architecture & Data Notes
 
-- Authentication is simulated client-side using `localStorage`. No data is sent to any server.
-- Each user account has isolated transaction data stored under their own key.
-- This project is intended for portfolio demonstration purposes.
+- **Firebase handles authentication only.** Financial transactions and monthly budgets are stored locally in the browser's `localStorage` keyed by Firebase UID (`transactions_<uid>` and `sw_budget_<uid>`).
+- **No automatic cross-device sync:** Financial records remain in the local browser and do not automatically synchronize across devices or browsers. Use **Save Backup JSON** / **Import Data** to transfer records manually.
+- **No server-side financial storage:** `localStorage` is unencrypted browser storage and does not provide server-enforced financial data authorization.
+- **Legacy storage note:** Any pre-existing `sw_users` or `sw_session` keys from earlier versions are ignored by the current Firebase Authentication flow and are not automatically deleted.

@@ -1,0 +1,26 @@
+﻿# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Deployment / Tooling
+.vercel/
+.gemini/
+node_modules/
+
+# Environment & Private Credentials (keep public firebase-config.js tracked)
+.env
+.env.*
+*.pem
+*.key
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Backups & Temporary Files
+*.bak
+*.tmp
+*.log
+*_Backup.json
+SpendWise_Data.csv

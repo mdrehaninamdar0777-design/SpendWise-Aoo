@@ -1,0 +1,245 @@
+/* ============================================================
+   SpendWise — auth.css
+   Dedicated authentication page styles.
+   Loaded AFTER style.css in login.html and signup.html so these
+   rules win the cascade without !important.
+   ============================================================ */
+
+/* ── Input icons: inside the field, left, vertically centered ── */
+.input-wrapper {
+  position: relative;
+}
+
+.input-icon-svg {
+  position: absolute !important;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: var(--transition);
+  width: 16px;
+  height: 16px;
+  display: block;
+  z-index: 1;
+}
+
+.input-wrapper:focus-within .input-icon-svg {
+  color: var(--indigo);
+}
+
+/* Inputs: leave room for the left icon (and right eye toggle on passwords) */
+.auth-card .form-input {
+  width: 100%;
+  padding: 13px 14px 13px 40px;
+  height: 48px;
+  box-sizing: border-box;
+}
+
+/* password fields have the eye button on the right */
+.auth-card .input-wrapper:has(.toggle-password) .form-input {
+  padding-right: 44px;
+}
+/* fallback for browsers without :has() */
+.auth-card .form-input[type="password"] {
+  padding-right: 44px;
+}
+
+/* ── Password visibility toggle ── */
+.toggle-password {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: var(--transition);
+}
+.toggle-password:hover {
+  color: var(--indigo);
+  background: rgba(79, 70, 229, 0.06);
+}
+.toggle-password:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.toggle-password svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* ── Primary button: consistent height ── */
+.auth-card .btn-primary {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Remember me + forgot password row ── */
+.auth-card .remember-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.remember-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.forgot-link {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 4px 2px;
+  margin: 0;
+  color: var(--purple);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  position: static;
+  transform: none;
+  transition: var(--transition);
+}
+.forgot-link:hover {
+  color: var(--purple-light);
+  text-decoration: underline;
+}
+.forgot-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.forgot-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Divider: "or continue with" between lines ── */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 18px 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+  border: none;
+  margin: 0;
+}
+.auth-divider span {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* ── Google Sign-In button ── */
+.btn-google {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 20px;
+  margin: 0 0 20px 0;
+  box-shadow: var(--shadow-sm);
+}
+.btn-google:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-md);
+}
+.btn-google:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.btn-google:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.btn-google:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-google svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+/* ── Alerts keep consistent spacing ── */
+.auth-card .alert {
+  margin-bottom: 16px;
+}
+
+/* ── Spacing consistency inside the auth card ── */
+.auth-card .form-group {
+  margin-bottom: 16px;
+}
+.auth-card .auth-footer {
+  margin-top: 4px;
+}
+
+/* ── Dark theme refinement: Google button on dark card ── */
+[data-theme="dark"] .btn-google {
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+}
+[data-theme="dark"] .btn-google:hover:not(:disabled) {
+  background: var(--bg-input);
+  border-color: var(--border-focus);
+}
+
+/* ── Mobile ── */
+@media (max-width: 480px) {
+  .auth-card .form-input { height: 46px; }
+  .btn-google { height: 50px; min-height: 50px; }
+}
