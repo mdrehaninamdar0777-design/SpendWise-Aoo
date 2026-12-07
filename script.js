@@ -1000,31 +1000,154 @@ function importJSON(raw) {
   showToast(`Imported ${toAdd.length} transaction${toAdd.length !== 1 ? 's' : ''}!`, 'success');
 }
 
+function parseCSV(raw) {
+  const text = String(raw ?? '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r') {
+      if (text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+
+  if (inQuotes) return { error: 'malformed', rows: [] };
+
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  while (rows.length > 0 && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0].trim() === '') {
+    rows.pop();
+  }
+
+  return { error: null, rows };
+}
+
 function importCSV(raw) {
-  const lines = raw.trim().split('\n');
-  if (lines.length < 2) { showToast('CSV file appears empty.', 'warn'); return; }
+  if (typeof raw !== 'string' || !raw.trim()) {
+    showToast('CSV file appears empty.', 'warn');
+    return;
+  }
 
-  const incoming = lines.slice(1)
-    .map(line => {
-      const parts = line.match(/(".*?"|[^,]+)(?=,|$)/g) || line.split(',');
-      return parts.map(p => p.replace(/^"|"$/g, '').trim());
-    })
-    .filter(r => r.length >= 5 && r[3] && isValidDateStr(r[0]))
-    .map(r => ({
-      id:          uid(),
-      date:        r[0],
-      type:        r[1] === 'income' ? 'income' : 'expense',
-      category:    r[2] || 'Other Expense',
-      description: r[3],
-      amount:      parseFloat(r[4]),
-      createdAt:   new Date().toISOString()
-    }))
-    .filter(t => Number.isFinite(t.amount) && t.amount > 0);
+  const parsed = parseCSV(raw);
+  if (parsed.error === 'malformed') {
+    showToast('Malformed CSV structure (unclosed quote).', 'error');
+    return;
+  }
+  if (parsed.rows.length < 2) {
+    showToast('CSV file appears empty.', 'warn');
+    return;
+  }
 
-  if (!incoming.length) { showToast('No valid rows found in CSV.', 'error'); return; }
-  saveTransactions([...getTransactions(), ...incoming]);
+  const header = parsed.rows[0].map(h => h.trim().toLowerCase());
+  const expected = ['date', 'type', 'category', 'description', 'amount'];
+  if (header.length < 5 || !expected.every((col, idx) => header[idx] === col)) {
+    showToast('Unsupported CSV headers. Expected: Date, Type, Category, Description, Amount.', 'error');
+    return;
+  }
+
+  const existing = getTransactions();
+  const existingCounts = new Map();
+  for (const t of existing) {
+    const key = `${t.date}|${t.type}|${t.category}|${t.description || ''}|${Number(t.amount).toFixed(2)}`;
+    existingCounts.set(key, (existingCounts.get(key) || 0) + 1);
+  }
+
+  let malformedRows = 0;
+  let invalidDates  = 0;
+  let invalidTypes  = 0;
+  let invalidAmts   = 0;
+  let duplicates    = 0;
+  const toAdd = [];
+
+  for (const r of parsed.rows.slice(1)) {
+    if (r.length === 1 && r[0].trim() === '') continue;
+    if (r.length < 5) { malformedRows++; continue; }
+
+    const date = r[0].trim();
+    if (!isValidDateStr(date)) { invalidDates++; continue; }
+
+    const type = r[1].trim().toLowerCase();
+    if (type !== 'income' && type !== 'expense') { invalidTypes++; continue; }
+
+    const category    = r[2].trim().slice(0, 60) || (type === 'income' ? 'Other Income' : 'Other Expense');
+    const description = r[3].trim().slice(0, 200);
+    const amount      = parseFloat(r[4].trim());
+    if (!Number.isFinite(amount) || amount <= 0) { invalidAmts++; continue; }
+
+    const sig = `${date}|${type}|${category}|${description}|${amount.toFixed(2)}`;
+    const seen = existingCounts.get(sig) || 0;
+    if (seen > 0) {
+      existingCounts.set(sig, seen - 1);
+      duplicates++;
+      continue;
+    }
+
+    toAdd.push({
+      id: uid(),
+      date,
+      type,
+      category,
+      description,
+      amount,
+      createdAt: new Date().toISOString()
+    });
+  }
+
+  if (toAdd.length === 0) {
+    const totalInvalid = malformedRows + invalidDates + invalidTypes + invalidAmts;
+    if (duplicates > 0 && totalInvalid === 0) {
+      showToast('All transactions in this CSV already exist (duplicates skipped).', 'warn');
+    } else if (invalidDates > 0 && invalidAmts === 0 && invalidTypes === 0 && malformedRows === 0) {
+      showToast('Invalid transaction date in CSV (expected YYYY-MM-DD).', 'error');
+    } else if (invalidAmts > 0 && invalidDates === 0 && invalidTypes === 0 && malformedRows === 0) {
+      showToast('Invalid transaction amount in CSV.', 'error');
+    } else if (invalidTypes > 0 && invalidDates === 0 && invalidAmts === 0 && malformedRows === 0) {
+      showToast('Invalid transaction type in CSV (expected income or expense).', 'error');
+    } else if (malformedRows > 0 && invalidDates === 0 && invalidAmts === 0 && invalidTypes === 0) {
+      showToast('Malformed CSV rows (expected 5 columns).', 'error');
+    } else {
+      showToast('No valid rows found in CSV.', 'error');
+    }
+    return;
+  }
+
+  saveTransactions([...existing, ...toAdd]);
   refreshAll();
-  showToast(`Imported ${incoming.length} transactions from CSV!`, 'success');
+  const dupNote = duplicates > 0 ? ` (${duplicates} duplicate${duplicates !== 1 ? 's' : ''} skipped)` : '';
+  showToast(`Imported ${toAdd.length} transaction${toAdd.length !== 1 ? 's' : ''} from CSV!${dupNote}`, 'success');
 }
 
 function initExport() {
